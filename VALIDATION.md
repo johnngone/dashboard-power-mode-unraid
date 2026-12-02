@@ -9,6 +9,7 @@ Validated on a physical Unraid server with Intel CPUFreq. Machine identifiers, e
 - **58 backend checks** covering Intel, AMD global boost, per-policy boost, missing controls, heterogeneous policies, shared bounds, input validation, saved settings, locking, failed writes, save failures, rollback, minimum-frequency preservation, changing turbo ranges, and delayed CPUFreq QoS readback.
 - Browser checks with synthetic data cover the Turbo Boost checkbox, mixed and unavailable boost states, absent preset buttons, 100 MHz notches, refreshed bounds after governor and turbo changes, unusual hardware limits, unchanged-value no-ops, one save per slider release, write-error recovery, and expired sessions.
 - Processor integration checks cover controls embedded beneath the existing load rows, per-CPU GHz values, refreshed samples, and skipping frequency reads when CPU details are hidden.
+- Mobile layout checks cover 320, 375, 390, and 640 pixel viewports plus a desktop viewport, shared dashboard columns, single-thread and paired-thread rows, enlarged text, and keeping load bars, GHz labels, and the frequency slider inside the tile. CI runs the synthetic browser checks in Chromium, Chromium Android emulation (`--mobile`), and Firefox; WebKit can be selected locally with `--browser webkit`. These are synthetic checks, not validation on a physical Android device.
 
 ## Earlier live checks
 

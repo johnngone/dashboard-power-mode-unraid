@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<PLUGIN name="dashboard-power-mode" author="johnngone" version="2026.11.16.2" min="7.0.0" pluginURL="https://raw.githubusercontent.com/johnngone/dashboard-power-mode-unraid/main/plugin/dashboard-power-mode.plg" support="https://github.com/johnngone/dashboard-power-mode-unraid/issues" icon="fa-bolt">
-  <CHANGES>Place adjustment controls below the existing Processor display.
+<PLUGIN name="dashboard-power-mode" author="johnngone" version="2026.12.01" min="7.0.0" pluginURL="https://raw.githubusercontent.com/johnngone/dashboard-power-mode-unraid/main/plugin/dashboard-power-mode.plg" support="https://github.com/johnngone/dashboard-power-mode-unraid/issues" icon="fa-bolt">
+  <CHANGES>Keep CPU load bars, GHz readings, and the frequency slider within the tile on mobile.
+Place adjustment controls below the existing Processor display.
 Add sampled GHz readings in one column per core load row.
 Hardware detection, persistent settings, and Tips and Tweaks conflict detection.
 </CHANGES>
@@ -29,10 +30,10 @@ $mytiles['dashboard-power-mode']['column1'] = &lt;&lt;&lt;'DPM_TILE'
 &lt;/tbody&gt;
 DPM_TILE;
 ?&gt;
-&lt;link rel="stylesheet" href="/plugins/dashboard-power-mode/styles/power-mode.css?v=2026.11.16.2"&gt;
+&lt;link rel="stylesheet" href="/plugins/dashboard-power-mode/styles/power-mode.css?v=2026.12.01"&gt;
 &lt;script src="/plugins/dashboard-power-mode/javascript/power-mode.js?v=2026.11.16.2" defer&gt;&lt;/script&gt;
 </INLINE>
-    <SHA256>4d2060524b024a47cff498be01a7563bb90fc1cbdbefa70e6118c250158277f7</SHA256>
+    <SHA256>b1cefac67ff2c3bd146ab4a50d744a5d71d90b6b7626aceb942d99764e7585b3</SHA256>
   </FILE>
   <FILE Name="/usr/local/emhttp/plugins/dashboard-power-mode/README.md" Mode="0644">
     <INLINE>**Dashboard Power Mode**
@@ -776,21 +777,29 @@ try {
 #dashboard-power-mode #dpm-governor { flex: 0 0 50%; width: 50%; max-width: 50%; min-width: 0; margin: 0 0 0 auto; box-sizing: border-box; }
 #dashboard-power-mode .dpm-toggle { display: inline-flex; align-items: center; gap: 8px; }
 #dashboard-power-mode input[type="checkbox"] { margin: 0; accent-color: #e78d22; }
-#dashboard-power-mode input[type="range"] { display: block; width: 100%; margin: 8px 0; accent-color: #e78d22; }
+#dashboard-power-mode input[type="range"] { display: block; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; margin: 8px 0; accent-color: #e78d22; }
 #dashboard-power-mode .dpm-limits { display: flex; justify-content: space-between; font-size: 12px; line-height: 1.5; }
 #dashboard-power-mode .dpm-note { font-size: 12px; line-height: 1.5; opacity: .8; margin: 8px 0; }
 #dashboard-power-mode [hidden] { display: none !important; }
-.dpm-cpu-row { display: grid; grid-template-columns: minmax(0,1.05fr) minmax(0,1.5fr) minmax(0,1.5fr) 8ch; gap: 6px; align-items: center; }
-.dpm-cpu-row &gt; span { width: auto !important; max-width: none !important; min-width: 0; justify-self: stretch; }
+/* Keep the added GHz column inside the native table's available width. */
+.dpm-cpu-row { display: grid; width: 100%; box-sizing: border-box; contain: inline-size; grid-template-columns: minmax(0,1.05fr) minmax(0,1.5fr) minmax(0,1.5fr) 8ch; gap: 6px; align-items: center; }
+.dpm-cpu-row &gt; span { width: auto !important; max-width: none !important; min-width: 0 !important; justify-self: stretch; }
 .dpm-cpu-row &gt; .dpm-cpu-metric { display: inline-flex; align-items: center; gap: 4px; }
 .dpm-cpu-metric &gt; .load { flex: 0 0 4ch; width: 4ch !important; min-width: 0; }
-.dpm-cpu-metric &gt; .usage-disk { flex: 1 1 auto; min-width: 10px; width: auto !important; margin: 0 !important; }
+.dpm-cpu-metric &gt; .usage-disk { flex: 1 1 0; min-width: 0; width: auto !important; margin: 0 !important; }
 .dpm-cpu-ghz { flex: 0 0 8ch; font-size: 12px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 767px) {
+  /* A table's intrinsic width must not enlarge the shared dashboard column. */
+  .grid &gt; .tile:has(#dashboard-power-mode) { min-width: 0; }
+  table.dashboard:has(#dashboard-power-mode) { table-layout: fixed; }
+  #dashboard-power-mode, .dpm-cpu-row { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+}
 
 #dashboard-power-mode .dpm-heading strong { font-weight: bold; }
 .dpm-adjustments-row &gt; td { padding-bottom: 0 !important; }
 </INLINE>
-    <SHA256>fd01a23277ceeca75eae5b0f619021246d4c53b23155334c62e17c71d3c453eb</SHA256>
+    <SHA256>32c99356f9a9138a3ca77e6443ff7eed81afb2615f37a268bc622613e1aaebe2</SHA256>
   </FILE>
   <FILE Run="/bin/bash" Method="install">
     <INLINE>#!/bin/bash
