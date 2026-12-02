@@ -38,15 +38,11 @@ DPM_TILE;
   <FILE Name="/usr/local/emhttp/plugins/dashboard-power-mode/README.md" Mode="0644">
     <INLINE>**Dashboard Power Mode**
 
-Governor selection, a Turbo Boost checkbox, and a hardware-aware frequency ceiling below the Processor display, plus sampled GHz readings beside CPU load bars.
-
-Open **Dashboard → Processor**. Selections apply and save automatically. Release the frequency slider to save its value.
-
-Requires Unraid 7.0+. Other CPU managers can override these settings; Tips and Tweaks is left unchanged.
+Intel CPU frequency readings and controls, all on the Unraid dashboard
 
 https://github.com/johnngone/dashboard-power-mode-unraid
 </INLINE>
-    <SHA256>73f802d59e76ea5b924ff78f5388e7382992340fb30cab85467bd2532ed32887</SHA256>
+    <SHA256>8011fbc8effdf99af5dd1ace914c34a6c4893e53b1beac5616e55f3dac95f00d</SHA256>
   </FILE>
   <FILE Name="/usr/local/emhttp/plugins/dashboard-power-mode/api.php" Mode="0644">
     <INLINE>&lt;?php
