@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<PLUGIN name="dashboard-power-mode" author="johnngone" version="2026.12.01.2" min="7.0.0" pluginURL="https://raw.githubusercontent.com/johnngone/dashboard-power-mode-unraid/main/plugin/dashboard-power-mode.plg" support="https://github.com/johnngone/dashboard-power-mode-unraid/issues" icon="fa-bolt">
+<PLUGIN name="dashboard-power-mode" author="johnngone" version="2026.12.01.3" min="7.0.0" pluginURL="https://raw.githubusercontent.com/johnngone/dashboard-power-mode-unraid/main/plugin/dashboard-power-mode.plg" support="https://github.com/johnngone/dashboard-power-mode-unraid/issues" icon="fa-bolt">
   <CHANGES>Recover stalled requests and prevent overlapping status polls.
 Place adjustment controls below the existing Processor display.
 Add sampled GHz readings in one column per core load row.
@@ -36,9 +36,11 @@ DPM_TILE;
     <SHA256>c0a742b3d2d841f24abe10e685454c406ff330a47af1d62ad7c75f94b226444c</SHA256>
   </FILE>
   <FILE Name="/usr/local/emhttp/plugins/dashboard-power-mode/README.md" Mode="0644">
-    <INLINE>Intel CPU frequency readings and controls, all on the Unraid dashboard
+    <INLINE>**Dashboard CPU Power Controls**
+
+Intel CPU frequency readings and controls, all on the Unraid dashboard
 </INLINE>
-    <SHA256>94bb587950276aac93a88a366e12ef89e06f1d52c571bc78161bf64a121b81d0</SHA256>
+    <SHA256>57ac98994b7695a9ef7a385a538a2ee5e803e1c8df24570323ffa3c70baa6676</SHA256>
   </FILE>
   <FILE Name="/usr/local/emhttp/plugins/dashboard-power-mode/api.php" Mode="0644">
     <INLINE>&lt;?php
