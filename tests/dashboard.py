@@ -23,6 +23,7 @@ state = {
 posts = []
 reject = False
 hold = False
+hold_reads = False
 pending = []
 samples = {'0': 1200000, '1': 2400000}
 frequency_requests = 0
@@ -44,6 +45,9 @@ with sync_playwright() as p:
         if '?frequencies=1' in route.request.url:
             frequency_requests += 1
             route.fulfill(json={'frequencies_khz': samples})
+            return
+        if hold_reads and route.request.method == 'GET':
+            pending.append(route)
             return
         if route.request.method == 'POST':
             if hold:
@@ -209,6 +213,63 @@ with sync_playwright() as p:
     expect(message).to_contain_text('session has expired')
     expect(card.locator('[data-dpm="turbo"]')).to_be_checked()
     assert len(posts) == count
+
+    # Start fresh so the earlier polling timers cannot race these checks.
+    page.reload()
+    page.add_style_tag(path=str(ROOT / 'src/styles/power-mode.css'))
+    # Shorten the real browser deadline for stalled-network checks.
+    page.evaluate('''() => {
+        window.csrf_token = 'synthetic-test-token';
+        const timeout = AbortSignal.timeout.bind(AbortSignal);
+        AbortSignal.timeout = () => timeout(1000);
+    }''')
+    page.add_script_tag(path=str(ROOT / 'src/javascript/power-mode.js'))
+    governor = card.locator('[data-dpm="governor"]')
+    expect(governor).to_have_value('powersave')
+    hold = True
+    governor.select_option('performance')
+    expect(saving).to_be_visible()
+    state['governor'] = 'performance'  # Server saved it, but its reply never arrived.
+    expect(saving).to_be_hidden()
+    expect(governor).to_have_value('performance')
+    expect(governor).to_be_enabled()
+    assert len(pending) == 1 and len(posts) == count, 'A timed-out save must not be retried'
+    pending.pop().abort()
+
+    # Even an unavailable readback must release Saving and restore the controls.
+    hold_reads = True
+    governor.select_option('powersave')
+    expect(saving).to_be_visible()
+    expect(saving).to_be_hidden()
+    expect(governor).to_be_enabled()
+    expect(governor).to_have_value('performance')
+    assert [route.request.method for route in pending] == ['POST', 'GET']
+    for route in pending:
+        route.abort()
+    pending.clear()
+    hold = hold_reads = False
+    card.locator('[data-dpm="refresh"]').click()
+    expect(message).to_be_hidden()
+
+    # Repeated refreshes share one read without discarding its result.
+    hold_reads = True
+    for _ in range(3):
+        card.locator('[data-dpm="refresh"]').click()
+    assert len(pending) == 1, 'Status reads must not overlap'
+    hold_reads = False
+    state['governor'] = 'powersave'
+    api(pending.pop())
+    expect(governor).to_have_value('powersave')
+
+    # A timeout also releases the guard so later reads can resume.
+    hold_reads = True
+    card.locator('[data-dpm="refresh"]').click()
+    expect(message).to_be_visible()
+    hold_reads = False
+    state['governor'] = 'performance'
+    card.locator('[data-dpm="refresh"]').click()
+    expect(governor).to_have_value('performance')
+    pending.pop().abort()
     assert not errors, errors
     browser.close()
-print('PASS: automatic saves, Turbo Boost checkbox, 100 MHz notches, dynamic bounds, absent presets, mixed/unsupported states, slider batching, error recovery, expired session')
+print('PASS: automatic saves, Turbo Boost checkbox, 100 MHz notches, dynamic bounds, absent presets, mixed/unsupported states, slider batching, error recovery, expired session, stalled saves/readback, non-overlapping status polling')

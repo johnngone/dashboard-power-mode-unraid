@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<PLUGIN name="dashboard-power-mode" author="johnngone" version="2026.11.16.2" min="7.0.0" pluginURL="https://raw.githubusercontent.com/johnngone/dashboard-power-mode-unraid/main/plugin/dashboard-power-mode.plg" support="https://github.com/johnngone/dashboard-power-mode-unraid/issues" icon="fa-bolt">
-  <CHANGES>Place adjustment controls below the existing Processor display.
+<PLUGIN name="dashboard-power-mode" author="johnngone" version="2026.12.01.1" min="7.0.0" pluginURL="https://raw.githubusercontent.com/johnngone/dashboard-power-mode-unraid/main/plugin/dashboard-power-mode.plg" support="https://github.com/johnngone/dashboard-power-mode-unraid/issues" icon="fa-bolt">
+  <CHANGES>Recover stalled requests and prevent overlapping status polls.
+Place adjustment controls below the existing Processor display.
 Add sampled GHz readings in one column per core load row.
 Hardware detection, persistent settings, and Tips and Tweaks conflict detection.
 </CHANGES>
@@ -30,9 +31,9 @@ $mytiles['dashboard-power-mode']['column1'] = &lt;&lt;&lt;'DPM_TILE'
 DPM_TILE;
 ?&gt;
 &lt;link rel="stylesheet" href="/plugins/dashboard-power-mode/styles/power-mode.css?v=2026.11.16.2"&gt;
-&lt;script src="/plugins/dashboard-power-mode/javascript/power-mode.js?v=2026.11.16.2" defer&gt;&lt;/script&gt;
+&lt;script src="/plugins/dashboard-power-mode/javascript/power-mode.js?v=2026.12.01.1" defer&gt;&lt;/script&gt;
 </INLINE>
-    <SHA256>4d2060524b024a47cff498be01a7563bb90fc1cbdbefa70e6118c250158277f7</SHA256>
+    <SHA256>c0a742b3d2d841f24abe10e685454c406ff330a47af1d62ad7c75f94b226444c</SHA256>
   </FILE>
   <FILE Name="/usr/local/emhttp/plugins/dashboard-power-mode/README.md" Mode="0644">
     <INLINE>**Dashboard Power Mode**
@@ -544,6 +545,7 @@ final class PowerControl
     let busy = false;
     let sliding = false;
     let revision = 0;
+    let refreshBusy = false;
     let frequencyBusy = false;
     const frequencyLabels = [];
     processor?.querySelectorAll('tr.cpu_open').forEach((row) =&gt; {
@@ -616,6 +618,7 @@ final class PowerControl
     }
     async function request(body, suffix = '') {
       const response = await fetch(endpoint + suffix, {
+        signal: AbortSignal.timeout(30000),
         method: body ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
         headers: body ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {},
         body: body ? body.toString() : undefined,
@@ -643,7 +646,8 @@ final class PowerControl
       }
     }
     async function refresh(quiet = false) {
-      if (busy || sliding || document.hidden) return;
+      if (busy || refreshBusy || sliding || document.hidden) return;
+      refreshBusy = true;
       const startedAt = revision;
       try {
         const next = await request();
@@ -651,7 +655,7 @@ final class PowerControl
         if (busy || sliding || startedAt !== revision) return;
         render(next);
         if (!quiet) message('');
-      } catch (error) { message(error.message); }
+      } catch (error) { message(error.message); } finally { refreshBusy = false; }
     }
     el('governor').addEventListener('change', () =&gt; apply('governor'));
     el('turbo').addEventListener('change', () =&gt; apply('turbo'));
@@ -670,7 +674,6 @@ final class PowerControl
     });
     el('refresh').addEventListener('click', () =&gt; {
       sliding = false;
-      revision++;
       refresh();
       refreshFrequencies();
     });
@@ -729,7 +732,7 @@ final class PowerControl
   else init();
 })();
 </INLINE>
-    <SHA256>ec82051ba328232af18975cfaacfb5ffccfc6e5279f67d919d01c5e995fd8af8</SHA256>
+    <SHA256>60b3d8e800831cd85364d64b5805b64c9876b8dcda8ef5fe47d0fb1e3b7ac9fb</SHA256>
   </FILE>
   <FILE Name="/usr/local/emhttp/plugins/dashboard-power-mode/scripts/power-mode" Mode="0755">
     <INLINE>#!/usr/bin/php

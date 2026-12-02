@@ -36,6 +36,7 @@
     let busy = false;
     let sliding = false;
     let revision = 0;
+    let refreshBusy = false;
     let frequencyBusy = false;
     const frequencyLabels = [];
     processor?.querySelectorAll('tr.cpu_open').forEach((row) => {
@@ -108,6 +109,7 @@
     }
     async function request(body, suffix = '') {
       const response = await fetch(endpoint + suffix, {
+        signal: AbortSignal.timeout(30000),
         method: body ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
         headers: body ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {},
         body: body ? body.toString() : undefined,
@@ -135,7 +137,8 @@
       }
     }
     async function refresh(quiet = false) {
-      if (busy || sliding || document.hidden) return;
+      if (busy || refreshBusy || sliding || document.hidden) return;
+      refreshBusy = true;
       const startedAt = revision;
       try {
         const next = await request();
@@ -143,7 +146,7 @@
         if (busy || sliding || startedAt !== revision) return;
         render(next);
         if (!quiet) message('');
-      } catch (error) { message(error.message); }
+      } catch (error) { message(error.message); } finally { refreshBusy = false; }
     }
     el('governor').addEventListener('change', () => apply('governor'));
     el('turbo').addEventListener('change', () => apply('turbo'));
@@ -162,7 +165,6 @@
     });
     el('refresh').addEventListener('click', () => {
       sliding = false;
-      revision++;
       refresh();
       refreshFrequencies();
     });
