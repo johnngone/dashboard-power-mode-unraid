@@ -7,7 +7,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parent
 NAME = 'dashboard-power-mode'
-VERSION = '2026.12.01'
+VERSION = '2026.11.16.2'
 TARGET = f'/usr/local/emhttp/plugins/{NAME}'
 URL = f'https://raw.githubusercontent.com/johnngone/{NAME}-unraid/main/plugin/{NAME}.plg'
 
@@ -24,7 +24,6 @@ def build():
         'pluginURL': URL, 'support': f'https://github.com/johnngone/{NAME}-unraid/issues', 'icon': 'fa-bolt',
     })
     ET.SubElement(plugin, 'CHANGES').text = (
-        'Keep CPU load bars, GHz readings, and the frequency slider within the tile on mobile.\n'
         'Place adjustment controls below the existing Processor display.\n'
         'Add sampled GHz readings in one column per core load row.\n'
         'Hardware detection, persistent settings, and Tips and Tweaks conflict detection.\n'

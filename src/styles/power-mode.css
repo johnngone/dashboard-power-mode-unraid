@@ -18,24 +18,16 @@
 #dashboard-power-mode #dpm-governor { flex: 0 0 50%; width: 50%; max-width: 50%; min-width: 0; margin: 0 0 0 auto; box-sizing: border-box; }
 #dashboard-power-mode .dpm-toggle { display: inline-flex; align-items: center; gap: 8px; }
 #dashboard-power-mode input[type="checkbox"] { margin: 0; accent-color: #e78d22; }
-#dashboard-power-mode input[type="range"] { display: block; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; margin: 8px 0; accent-color: #e78d22; }
+#dashboard-power-mode input[type="range"] { display: block; width: 100%; margin: 8px 0; accent-color: #e78d22; }
 #dashboard-power-mode .dpm-limits { display: flex; justify-content: space-between; font-size: 12px; line-height: 1.5; }
 #dashboard-power-mode .dpm-note { font-size: 12px; line-height: 1.5; opacity: .8; margin: 8px 0; }
 #dashboard-power-mode [hidden] { display: none !important; }
-/* Keep the added GHz column inside the native table's available width. */
-.dpm-cpu-row { display: grid; width: 100%; box-sizing: border-box; contain: inline-size; grid-template-columns: minmax(0,1.05fr) minmax(0,1.5fr) minmax(0,1.5fr) 8ch; gap: 6px; align-items: center; }
-.dpm-cpu-row > span { width: auto !important; max-width: none !important; min-width: 0 !important; justify-self: stretch; }
+.dpm-cpu-row { display: grid; grid-template-columns: minmax(0,1.05fr) minmax(0,1.5fr) minmax(0,1.5fr) 8ch; gap: 6px; align-items: center; }
+.dpm-cpu-row > span { width: auto !important; max-width: none !important; min-width: 0; justify-self: stretch; }
 .dpm-cpu-row > .dpm-cpu-metric { display: inline-flex; align-items: center; gap: 4px; }
 .dpm-cpu-metric > .load { flex: 0 0 4ch; width: 4ch !important; min-width: 0; }
-.dpm-cpu-metric > .usage-disk { flex: 1 1 0; min-width: 0; width: auto !important; margin: 0 !important; }
+.dpm-cpu-metric > .usage-disk { flex: 1 1 auto; min-width: 10px; width: auto !important; margin: 0 !important; }
 .dpm-cpu-ghz { flex: 0 0 8ch; font-size: 12px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-
-@media (max-width: 767px) {
-  /* A table's intrinsic width must not enlarge the shared dashboard column. */
-  .grid > .tile:has(#dashboard-power-mode) { min-width: 0; }
-  table.dashboard:has(#dashboard-power-mode) { table-layout: fixed; }
-  #dashboard-power-mode, .dpm-cpu-row { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-}
 
 #dashboard-power-mode .dpm-heading strong { font-weight: bold; }
 .dpm-adjustments-row > td { padding-bottom: 0 !important; }

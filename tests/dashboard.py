@@ -8,11 +8,7 @@ from playwright.sync_api import sync_playwright, expect
 ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--screenshot', action='store_true', help='Regenerate the synthetic README preview')
-parser.add_argument('--browser', choices=('chromium', 'firefox', 'webkit'), default='chromium')
-parser.add_argument('--mobile', action='store_true', help='Use Chromium Android viewport, touch, and device scale emulation')
 args = parser.parse_args()
-if args.mobile and args.browser != 'chromium':
-    parser.error('--mobile requires --browser chromium')
 page_source = (ROOT / 'src/DashboardPowerMode.page').read_text(encoding='utf-8')
 tile = re.search(r"<<<'DPM_TILE'\n(.*?)\nDPM_TILE;", page_source, re.S).group(1)
 tile = re.sub(r'_\(([^)]*)\)_', r'\1', tile)
@@ -36,16 +32,10 @@ processor_fixture = '''<tbody id="synthetic-processor"><tr><td><h3>Processor</h3
 <span class="dashboard w36"><span class="cpu0 load resize">10%</span><div class="usage-disk sys"><span></span><span></span></div></span>
 <span class="dashboard w36"><span class="cpu1 load resize">14%</span><div class="usage-disk sys"><span></span><span></span></div></span>
 </td></tr></tbody>'''
-processor_fixture = processor_fixture.replace('</tbody>', '''
-<tr class="cpu_open"><td><span class="w26">CPU 2</span>
-<span class="w72"><span class="cpu2 load resize">100%</span><div class="usage-disk sys"><span></span><span></span></div></span>
-</td></tr></tbody>''')
 
 with sync_playwright() as p:
-    browser = getattr(p, args.browser).launch(headless=True)
-    options = p.devices['Pixel 7'].copy() if args.mobile else {}
-    options.update(viewport={'width': 375 if args.mobile else 640, 'height': 850}, locale='en-US')
-    page = browser.new_page(**options)
+    browser = p.chromium.launch(headless=True)
+    page = browser.new_page(viewport={'width': 640, 'height': 850}, locale='en-US')
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
 
@@ -78,31 +68,12 @@ with sync_playwright() as p:
                 state['frequency']['effective_caps_khz'] = [int(fields['max_freq_khz'])]
         route.fulfill(json=state)
 
-    page.route('http://power-mode.test/', lambda route: route.fulfill(content_type='text/html', body=f'''<!doctype html><meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <div class="grid"><div class="tile"><table class="dashboard">{processor_fixture}{tile}</table></div>
-        <div class="tile"><table class="dashboard"><tbody><tr><td>Other dashboard tile</td></tr></tbody></table></div></div>'''))
+    page.route('http://power-mode.test/', lambda route: route.fulfill(content_type='text/html', body=f'<!doctype html><meta charset="utf-8"><table>{processor_fixture}{tile}</table>'))
     page.route('**/plugins/dashboard-power-mode/api.php*', api)
     page.goto('http://power-mode.test/')
     page.evaluate("window.csrf_token = 'synthetic-test-token'")
     page.add_style_tag(path=str(ROOT / 'src/styles/power-mode.css'))
-    # Native dashboard sizing: automatic tables inside a grid, padded nowrap
-    # cells, and percentage-width CPU spans. Load after the plugin CSS too.
-    page.add_style_tag(content='''
-        body { margin:12px; background:#f6f7f8; color:#25282b; font:14px Arial,sans-serif; }
-        .grid { display:grid; grid-template-columns:1fr; gap:20px; }
-        @media (min-width:768px) { .grid { grid-template-columns:repeat(2,1fr); } }
-        table { width:100%; border-collapse:collapse; }
-        table.dashboard td { padding:3px 10px; white-space:nowrap; }
-        select { width:100%; min-width:300px; }
-        button,select { padding:8px; border:1px solid #aaa; border-radius:3px; background:transparent; color:inherit; }
-        h3 { margin:6px 0; }
-        .usage-disk { height:7px; background:#bbb; }
-        span.w26 { min-width:26%; max-width:26%; display:inline-block; float:left; overflow:hidden; text-overflow:ellipsis; }
-        span.w36 { min-width:36%; max-width:36%; display:inline-block; float:left; overflow:hidden; }
-        span.w72 { min-width:72%; max-width:72%; display:inline-block; float:left; overflow:hidden; }
-        .usage-disk.sys { margin:-14px 20px 0 44px; }
-    ''')
+    page.add_style_tag(content='body { margin: 12px; background:#f6f7f8; color:#25282b; font:14px Arial,sans-serif; } table { width:100%; } select { width:100%; min-width:300px; } button,select { padding:8px; border:1px solid #aaa; border-radius:3px; background:transparent; color:inherit; } h3 { margin:6px 0; } .usage-disk { height:7px; background:#bbb; } .w26 { max-width:26%; } .w36 { max-width:36%; } .usage-disk.sys { margin:-14px 20px 0 44px; }')
     page.add_script_tag(path=str(ROOT / 'src/javascript/power-mode.js'))
     card = page.locator('#dashboard-power-mode')
     message = card.locator('[data-dpm="message"]')
@@ -124,47 +95,19 @@ with sync_playwright() as p:
     assert card.evaluate('el => el.closest("tbody").id') == 'synthetic-processor'
     assert page.locator('tbody#dashboard-power-mode').count() == 0
     expect(page.locator('.dpm-cpu-ghz[data-cpu="0"]')).to_have_text('1.20 GHz')
-    assert page.locator('.dpm-cpu-ghz').count() == 2
+    assert page.locator('.dpm-cpu-ghz').count() == 1
     assert card.evaluate('el => el.closest("tr").classList.contains("cpu_open")')
     expect(card.locator('[data-dpm="cap-low"]')).to_have_text('800 MHz')
     expect(card.locator('[data-dpm="cap-high"]')).to_have_text('4,000 MHz')
     assert card.locator('[data-dpm="cap-info"]').count() == 0
-    for width in (320, 375, 390, 640, 1280):
+    for width in (375, 640):
         page.set_viewport_size({'width': width, 'height': 850})
-        assert page.evaluate('document.documentElement.scrollWidth') <= width, f'Tile exceeds {width}px viewport'
-        for dashboard_tile in page.locator('.grid > .tile').all():
-            assert dashboard_tile.evaluate('el => el.getBoundingClientRect().right') <= width, f'Dashboard column exceeds {width}px viewport'
         box = card.locator('[data-dpm="governor"]').evaluate('el => { const s=el.getBoundingClientRect(), r=el.parentElement.getBoundingClientRect(); return { width:s.width, rowWidth:r.width, right:s.right, rowRight:r.right }; }')
         assert abs(box['width'] - box['rowWidth'] / 2) <= 1
         assert abs(box['right'] - box['rowRight']) <= 1
         for metric in page.locator('.dpm-cpu-metric').all():
             bounds = metric.evaluate('el => {const r=el.getBoundingClientRect(),l=el.parentElement.querySelector(".dpm-cpu-ghz").getBoundingClientRect(); return {right:r.right,label:l.right,bar:el.querySelector(".usage-disk").getBoundingClientRect().width};}')
             assert bounds['label'] >= bounds['right'] - 1 and bounds['bar'] >= 10, bounds
-        for row in page.locator('.dpm-cpu-row').all():
-            assert row.evaluate('''el => {
-                const row = el.getBoundingClientRect();
-                const parts = [...el.querySelectorAll(':scope > span, .load, .usage-disk')];
-                return parts.every(part => {
-                    const box = part.getBoundingClientRect();
-                    return box.left >= row.left - 1 && box.right <= row.right + 1;
-                });
-            }'''), f'CPU row contents exceed their cell at {width}px'
-        assert card.locator('[data-dpm="cap"]').evaluate('''el => {
-            const slider = el.getBoundingClientRect(), body = el.parentElement.getBoundingClientRect();
-            return slider.left >= body.left && slider.right <= body.right;
-        }'''), f'Frequency slider exceeds tile at {width}px'
-    # Enlarged mobile text must not make the load percentage plus bar wider
-    # than their grid track, or force the other dashboard tiles wider.
-    page.set_viewport_size({'width': 320, 'height': 850})
-    page.locator('body').evaluate("el => el.style.fontSize = '22px'")
-    assert page.evaluate('document.documentElement.scrollWidth') <= 320
-    for metric in page.locator('.dpm-cpu-metric').all():
-        assert metric.evaluate('''el => {
-            const metric = el.getBoundingClientRect();
-            return [...el.children].every(child => child.getBoundingClientRect().right <= metric.right + 1);
-        }'''), 'Enlarged mobile text makes CPU load bars overlap adjacent columns'
-    page.locator('body').evaluate("el => el.style.fontSize = ''")
-    page.set_viewport_size({'width': 640, 'height': 850})
     # Capture a privacy-safe preview before changing the synthetic state.
     if args.screenshot:
         (ROOT / 'docs').mkdir(exist_ok=True)
